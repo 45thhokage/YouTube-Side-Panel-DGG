@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" dark>
+<meta charset="utf-8">
+<title>Video tags test fixture</title>
+<link rel="stylesheet" href="../content.css">
+<style>
+  :root { --yt-spec-general-background-a: #0f0f0f; --yt-spec-text-primary: #f1f1f1; --yt-spec-text-secondary: #aaa; }
+  body { margin: 0; background: var(--yt-spec-general-background-a); color: var(--yt-spec-text-primary); font-family: Arial, sans-serif; }
+  #below { box-sizing: border-box; width: 100%; max-width: 600px; margin: 0 auto; }
+  #fixture-note { padding: 12px; color: var(--yt-spec-text-secondary); font-size: 12px; }
+</style>
+<body ytsp-active>
+<p id="fixture-note">Test fixture with sample tags</p>
+<div id="below" class="ytd-watch-flexy"><div><ytd-watch-metadata><div id="description"><div id="description-inner"><p>Sample video description. Tags appear below this text.</p></div></div></ytd-watch-metadata></div></div>
+<div id="secondary-inner" class="ytd-watch-flexy"><div id="related">Related videos fixture</div></div>
+<script src="../content/core.js"></script>
+<script>
+  history.replaceState({}, "", "/watch?v=abc12345678");
+  window.requests = [];
+  window.copied = [];
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+    writeText: async (text) => { if (window.copyFails) throw new Error("denied"); window.copied.push(text); }
+  }});
+  window.chrome = { runtime: { sendMessage: (message, callback) => requests.push({ message, callback }) } };
+  YTSP.state.activeTab = "description";
+  YTSP.state.isOnWatchPage = true;
+  YTSP.getPanelsContainer = () => null;
+  YTSP.applyLayout = () => YTSP.applyTabVisibility();
+  window.respond = (index, tags, error) => requests[index].callback({ videoId: requests[index].message.videoId, tags, error });
+  window.navigateVideo = (id) => { history.pushState({}, "", "/watch?v=" + id); YTSP.applyTabVisibility(); };
+</script>
+<script src="../content/tags.js"></script>
+<script src="../content/tabs.js"></script>
+<script>
+  YTSP.applyTabVisibility();
+  respond(0, ["YouTube tags", "tutorial", "video metadata", "日本語", "a tag with a very long phrase that should wrap inside even a narrow side panel", "creator tools"]);
+</script>
+</body>
+</html>

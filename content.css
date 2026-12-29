@@ -1,0 +1,482 @@
+/* YouTube Side Panel — Static styles
+   Dynamic layout (player size, sidebar position) is injected via
+   a <style id="ytsp-dynamic-styles"> tag written by content/index.js
+   Dimensions use CSS custom properties set by JS at init time so they
+   stay in sync with the JS constants (HEADER_HEIGHT, TAB_BAR_HEIGHT).
+   ============================================================== */
+
+/* ── Colours ─────────────────────────────────────────────────
+   YouTube's own theme variables, with a fallback for each theme.  Everything
+   the extension draws on the page reads these, so when YouTube renames its
+   variables (it has, once) this is the only place that follows. */
+:root {
+  --ytsp-bg: var(--yt-sys-color-baseline--base-background, #fff);
+  --ytsp-text: var(--yt-sys-color-baseline--text-primary, #0f0f0f);
+  --ytsp-text-2: var(--yt-sys-color-baseline--text-secondary, #606060);
+  --ytsp-link: var(--yt-sys-color-baseline--call-to-action, #065fd4);
+  --ytsp-line: var(--yt-sys-color-baseline--outline, rgba(0, 0, 0, 0.1));
+  --ytsp-chip: var(--yt-sys-color-baseline--additive-background, rgba(0, 0, 0, 0.05));
+  --ytsp-thumb: rgba(0, 0, 0, 0.22);
+  --ytsp-thumb-hover: rgba(0, 0, 0, 0.38);
+}
+
+html[dark] {
+  --ytsp-bg: var(--yt-sys-color-baseline--base-background, #0f0f0f);
+  --ytsp-text: var(--yt-sys-color-baseline--text-primary, #f1f1f1);
+  --ytsp-text-2: var(--yt-sys-color-baseline--text-secondary, #aaa);
+  --ytsp-link: var(--yt-sys-color-baseline--call-to-action, #3ea6ff);
+  --ytsp-line: var(--yt-sys-color-baseline--outline, rgba(255, 255, 255, 0.2));
+  --ytsp-chip: var(--yt-sys-color-baseline--additive-background, rgba(255, 255, 255, 0.1));
+  --ytsp-thumb: rgba(255, 255, 255, 0.15);
+  --ytsp-thumb-hover: rgba(255, 255, 255, 0.3);
+}
+
+#ytsp-app {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  /* Keep the controls above our layout (z-index 50–100), but below
+     YouTube's masthead and native popups (z-index 2000+). Child controls
+     stay within this stacking context regardless of their own z-index. */
+  z-index: 1000;
+}
+
+body[ytsp-active] #ytsp-app {
+  display: block;
+}
+
+/* Guard: bars are hidden when not on a watch page.
+   YouTube's SPA transitions can temporarily detach #ytsp-app,
+   breaking display:none inheritance on its fixed children. */
+body:not([ytsp-active]) #ytsp-tab-bar,
+body:not([ytsp-active]) #ytsp-resize-bar {
+  display: none !important;
+}
+
+/* Extension-owned tags must also stay hidden in YouTube's native layout. */
+body:not([ytsp-active]) #ytsp-tags {
+  display: none !important;
+}
+
+#ytsp-tags {
+  display: grid;
+  grid-template-columns: minmax(48px, 18%) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 24px;
+  color: var(--ytsp-text);
+  font: 14px/1.5 "Roboto", Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+#ytsp-tags .ytsp-tags-label,
+#ytsp-tags .ytsp-tags-status {
+  color: var(--ytsp-text-2);
+}
+
+#ytsp-tags .ytsp-tags-status {
+  margin: 0;
+}
+
+#ytsp-tags button {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ytsp-link);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+#ytsp-tags button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#ytsp-tags button:focus-visible {
+  outline: 2px solid var(--ytsp-link);
+  outline-offset: 2px;
+}
+
+#ytsp-tags [hidden] {
+  display: none !important;
+}
+
+/* ── Tab bar ────────────────────────────────────────────────── */
+#ytsp-tab-bar {
+  position: fixed;
+  top: var(--ytsp-header-height, 56px);
+  height: var(--ytsp-tab-bar-height, 38px);
+  display: flex;
+  align-items: center;
+  padding: 0;
+  z-index: 99999;
+  pointer-events: auto;
+  background: var(--ytsp-bg);
+  border-bottom: 1px solid var(--ytsp-line);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Inner horizontal scroller for tab chips */
+#ytsp-tab-scroll {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  pointer-events: auto;
+}
+
+#ytsp-tab-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Edge nav arrows — absolute overlays with fade masks */
+#ytsp-tab-bar .ytsp-tab-nav {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  pointer-events: none;
+  opacity: 0;
+  font-family: "Roboto", "Arial", sans-serif;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--ytsp-text);
+  transition: opacity 0.18s ease, color 0.15s ease, background 0.15s ease;
+  outline: none;
+  flex-shrink: 0;
+}
+
+#ytsp-tab-bar .ytsp-tab-nav-left {
+  left: 0;
+  background: linear-gradient(
+    to right,
+    var(--ytsp-bg) 55%,
+    transparent
+  );
+  padding-right: 4px;
+}
+
+#ytsp-tab-bar .ytsp-tab-nav-right {
+  right: 0;
+  background: linear-gradient(
+    to left,
+    var(--ytsp-bg) 55%,
+    transparent
+  );
+  padding-left: 4px;
+}
+
+#ytsp-tab-bar.ytsp-can-scroll-left .ytsp-tab-nav-left,
+#ytsp-tab-bar.ytsp-can-scroll-right .ytsp-tab-nav-right {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#ytsp-tab-bar .ytsp-tab-nav:hover {
+  color: #ff2d7a;
+}
+
+#ytsp-tab-bar .ytsp-tab-nav:active {
+  color: #ff5a9a;
+}
+
+/* When arrows are visible, give chips a little breathing room under the fade */
+#ytsp-tab-bar.ytsp-can-scroll-left #ytsp-tab-scroll {
+  padding-left: 22px;
+}
+
+#ytsp-tab-bar.ytsp-can-scroll-right #ytsp-tab-scroll {
+  padding-right: 22px;
+}
+
+#ytsp-tab-scroll button {
+  font-family: "Roboto", "Arial", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: lowercase;
+  letter-spacing: 0.3px;
+  border: none;
+  padding: 5px 11px;
+  cursor: pointer;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ytsp-text-2);
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  pointer-events: auto;
+  outline: none;
+  line-height: 1.2;
+  /* Anchors the unread-mention badge to the chip's corner. */
+  position: relative;
+}
+
+#ytsp-tab-scroll button:hover {
+  background: var(--ytsp-chip);
+  color: var(--ytsp-text);
+}
+
+#ytsp-tab-scroll button.active {
+  background: #ff2d7a;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ── Empty state (content/empty-state.js) ───────────────────── */
+#ytsp-empty {
+  position: fixed;
+  top: calc(var(--ytsp-header-height, 56px) + var(--ytsp-tab-bar-height, 38px));
+  box-sizing: border-box;
+  padding: 72px 28px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+  font: 13px/1.5 "Roboto", Arial, sans-serif;
+  color: var(--ytsp-text-2);
+  pointer-events: none;
+}
+
+#ytsp-empty[hidden] { display: none; }
+
+#ytsp-empty strong {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ytsp-text);
+}
+
+/* ── Resize bar ─────────────────────────────────────────────── */
+#ytsp-resize-bar {
+  position: fixed;
+  top: var(--ytsp-header-height, 56px);
+  bottom: 0;
+  width: 14px;
+  z-index: 99999;
+  cursor: ew-resize;
+  touch-action: none;
+  pointer-events: auto;
+  display: flex;
+  align-items: stretch;
+}
+
+/* Visual line inside the bar */
+#ytsp-resize-bar > div {
+  width: 2px;
+  margin: 0 auto;
+  background: var(--ytsp-line);
+  border-radius: 1px;
+  transition: background 0.2s, width 0.2s;
+  align-self: stretch;
+}
+
+#ytsp-resize-bar:hover > div {
+  background: rgba(231, 76, 60, 0.7);
+  width: 3px;
+}
+
+#ytsp-resize-bar.dragging > div {
+  background: #e74c3c;
+  width: 3px;
+}
+
+#ytsp-resize-bar:hover,
+#ytsp-resize-bar.dragging {
+  background: rgba(231, 76, 60, 0.06);
+}
+
+#ytsp-resize-bar.snapping > div {
+  background: #ff2d7a;
+  width: 3px;
+  box-shadow: 0 0 6px rgba(255, 45, 122, 0.45);
+}
+
+/* Smooth layout transitions (snap, reset, memory restore) — off while dragging */
+body[ytsp-active].ytsp-animate-layout #player.ytd-watch-flexy,
+body[ytsp-active].ytsp-animate-layout ytd-watch-flexy[theater] #player-theater-container,
+body[ytsp-active].ytsp-animate-layout #below.ytd-watch-flexy,
+body[ytsp-active].ytsp-animate-layout #secondary-inner.ytd-watch-flexy,
+body[ytsp-active].ytsp-animate-layout #panels.ytd-watch-flexy,
+body[ytsp-active].ytsp-animate-layout ytd-engagement-panel-section-list-renderer#panels {
+  transition: width 0.22s ease, left 0.22s ease, max-width 0.22s ease !important;
+}
+
+body[ytsp-active].ytsp-animate-layout #ytsp-tab-bar,
+body[ytsp-active].ytsp-animate-layout #ytsp-resize-bar {
+  transition: left 0.22s ease, width 0.22s ease !important;
+}
+
+/* ── Scrollbar polish for sidebar areas ─────────────────────── */
+body[ytsp-active] #below::-webkit-scrollbar,
+body[ytsp-active] #secondary-inner::-webkit-scrollbar {
+  width: 5px;
+}
+
+body[ytsp-active] #below::-webkit-scrollbar-thumb,
+body[ytsp-active] #secondary-inner::-webkit-scrollbar-thumb {
+  background: var(--ytsp-thumb);
+  border-radius: 3px;
+}
+
+body[ytsp-active] #below::-webkit-scrollbar-thumb:hover,
+body[ytsp-active] #secondary-inner::-webkit-scrollbar-thumb:hover {
+  background: var(--ytsp-thumb-hover);
+}
+
+body[ytsp-active] #below::-webkit-scrollbar-track,
+body[ytsp-active] #secondary-inner::-webkit-scrollbar-track,
+body[ytsp-active] #panels::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── YCS tab button highlight ───────────────────────────────── */
+#ytsp-tab-scroll button[data-tab="ycs"].active {
+  background: #3ea6ff;
+  color: #0f0f0f;
+  font-weight: 600;
+}
+
+/* ── DGG tab button highlight ───────────────────────────────── */
+#ytsp-tab-scroll button[data-tab="dgg"].active {
+  background: #538cc6;
+  color: #0f0f0f;
+  font-weight: 600;
+}
+
+/* The Dgg chip is spelled the way the user sees it, so it opts out of the tab
+   bar's lowercase transform (see TAB_LABELS in content/core.js). */
+#ytsp-tab-scroll button[data-tab="dgg"] {
+  text-transform: none;
+}
+
+/*
+ * Unread DGG mentions.  The chip is the only place this can live — the chat is
+ * a cross-origin frame and says nothing on its own — so the count sits on the
+ * chip's top-right corner, held off the pill by a ring in the bar's own colour.
+ */
+#ytsp-tab-scroll button .ytsp-tab-badge {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  z-index: 1;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff5d97 0%, #ff2d7a 60%, #e01663 100%);
+  color: #fff;
+  font-family: "Roboto", "Arial", sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 15px;
+  text-align: center;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  box-shadow:
+    0 0 0 2px var(--ytsp-bg),
+    0 1px 3px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  animation: ytsp-badge-pop 160ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+@keyframes ytsp-badge-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ytsp-tab-scroll button .ytsp-tab-badge { animation: none; }
+}
+
+/* ── DGG read-only notice ───────────────────────────────────────
+   Overlay strip shown only when the destiny.gg session could not be made
+   cross-site eligible.  It never replaces the chat, so the tab stays
+   readable even when posting is not available. */
+#ytsp-dgg-notice {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(30, 30, 30, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f1f1f1;
+  font-family: "Roboto", Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+#ytsp-dgg-notice .ytsp-dgg-notice-dismiss {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  background: transparent;
+  color: #f1f1f1;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#ytsp-dgg-notice .ytsp-dgg-notice-dismiss:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ── YCS panel container ─────────────────────────────────────── */
+body[ytsp-active] #secondary-inner > [id^="plasmo-yck-root-"] {
+  position: relative;
+  z-index: 1;
+}
+
+body[ytsp-active] #secondary-inner > [id^="plasmo-yck-root-"]::-webkit-scrollbar {
+  width: 5px;
+}
+
+body[ytsp-active] #secondary-inner > [id^="plasmo-yck-root-"]::-webkit-scrollbar-thumb {
+  background: var(--ytsp-thumb);
+  border-radius: 3px;
+}
+
+/* ── Scrollbar polish for panels container (ask/chapters/transcript) ──── */
+body[ytsp-active] #panels::-webkit-scrollbar {
+  width: 5px;
+}
+
+body[ytsp-active] #panels::-webkit-scrollbar-thumb {
+  background: var(--ytsp-thumb);
+  border-radius: 3px;
+}
+
+body[ytsp-active] #panels::-webkit-scrollbar-thumb:hover {
+  background: var(--ytsp-thumb-hover);
+}

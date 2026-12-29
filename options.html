@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>YouTube Side Panel — Settings</title>
+  <style>
+    /* ── Design tokens — shared with popup.html (keep the two in step) ── */
+    :root {
+      --bg: #0d0d10;
+      --bg-raised: #131317;
+      --surface: #18181d;
+      --surface-2: #202026;
+      --surface-3: #2a2a31;
+      --border: #26262d;
+      --border-strong: #383841;
+      --text: #f2f2f5;
+      --text-2: #b9b9c3;
+      --text-3: #8b8b97;
+      --accent: #ff2d7a;
+      --accent-strong: #ff4d8f;
+      --accent-text: #ff7eab;
+      --accent-soft: rgba(255, 45, 122, 0.13);
+      --accent-soft-2: rgba(255, 45, 122, 0.22);
+      --accent-border: rgba(255, 45, 122, 0.42);
+      --on-accent: #ffffff;
+      --ok: #34c77b;
+      --off: #ff5a5f;
+      --info: #6cb4ff;
+      --track: #3a3a44;
+      --knob: #d9d9e0;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font: "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --topbar-h: 64px;
+      color-scheme: dark;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: #f4f4f7;
+        --bg-raised: #ececf1;
+        --surface: #ffffff;
+        --surface-2: #f3f3f6;
+        --surface-3: #e7e7ed;
+        --border: #e2e2e8;
+        --border-strong: #cbcbd4;
+        --text: #15151a;
+        --text-2: #464650;
+        --text-3: #6a6a75;
+        --accent: #e8156a;
+        --accent-strong: #d0105d;
+        --accent-text: #c5105a;
+        --accent-soft: rgba(232, 21, 106, 0.09);
+        --accent-soft-2: rgba(232, 21, 106, 0.16);
+        --accent-border: rgba(232, 21, 106, 0.38);
+        --ok: #17985a;
+        --off: #d93a3f;
+        --info: #1f6fd1;
+        --track: #c9c9d2;
+        --knob: #ffffff;
+        --shadow: 0 12px 36px rgba(20, 20, 40, 0.14);
+        color-scheme: light;
+      }
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f4f4f7;
+      --bg-raised: #ececf1;
+      --surface: #ffffff;
+      --surface-2: #f3f3f6;
+      --surface-3: #e7e7ed;
+      --border: #e2e2e8;
+      --border-strong: #cbcbd4;
+      --text: #15151a;
+      --text-2: #464650;
+      --text-3: #6a6a75;
+      --accent: #e8156a;
+      --accent-strong: #d0105d;
+      --accent-text: #c5105a;
+      --accent-soft: rgba(232, 21, 106, 0.09);
+      --accent-soft-2: rgba(232, 21, 106, 0.16);
+      --accent-border: rgba(232, 21, 106, 0.38);
+      --ok: #17985a;
+      --off: #d93a3f;
+      --info: #1f6fd1;
+      --track: #c9c9d2;
+      --knob: #ffffff;
+      --shadow: 0 12px 36px rgba(20, 20, 40, 0.14);
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--topbar-h) + 20px);
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, select, input { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    b, strong { font-weight: 600; color: var(--text-2); }
+
+    /* ── Top bar ────────────────────────────────────────── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: var(--topbar-h);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: saturate(1.4) blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 34px;
+      height: 34px;
+      display: block;
+      flex-shrink: 0;
+      border-radius: 9px;
+    }
+
+    .brand { min-width: 0; }
+
+    h1 {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .version {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    .topbar-spacer { flex: 1; }
+
+    .autosave {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .autosave .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent);
+    }
+
+    /* ── Shell: side nav + content ──────────────────────── */
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 28px 80px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+
+    .sidenav {
+      position: sticky;
+      top: calc(var(--topbar-h) + 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-label {
+      padding: 0 12px 8px;
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+    }
+
+    .sidenav a {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      color: var(--text-2);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidenav a svg { flex-shrink: 0; color: var(--text-3); transition: color 0.15s; }
+    .sidenav a:hover { background: var(--surface); color: var(--text); }
+
+    .sidenav a.active {
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: inset 2px 0 0 var(--accent);
+    }
+
+    .sidenav a.active svg { color: var(--accent-text); }
+
+    .nav-sep {
+      height: 1px;
+      margin: 10px 12px;
+      background: var(--border);
+    }
+
+    .content {
+      min-width: 0;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    /* ── Sections ───────────────────────────────────────── */
+    .section { display: flex; flex-direction: column; gap: 14px; }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 2px 2px;
+    }
+
+    .section-head h2 {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .section-desc {
+      margin-top: 4px;
+      max-width: 620px;
+      font-size: 13.5px;
+      color: var(--text-3);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px 0;
+    }
+
+    .card-title h3 {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .card-body { padding: 16px 20px 18px; }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 16px 20px;
+      min-height: 64px;
+    }
+
+    .card > .row + .row,
+    .rows > .row + .row { border-top: 1px solid var(--border); }
+
+    .row-text { min-width: 0; flex: 1; }
+    .row-text .row-title, .row-text .row-desc { display: block; }
+    label.row { cursor: pointer; }
+    label.row:hover { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+    .card > label.row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+    .card > label.row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+    .row-title { font-size: 14px; font-weight: 550; color: var(--text); }
+    .row-desc { margin-top: 3px; font-size: 13px; color: var(--text-3); max-width: 560px; }
+
+    .helper {
+      font-size: 13px;
+      color: var(--text-3);
+      max-width: 680px;
+    }
+
+    .helper + .helper { margin-top: 8px; }
+
+    .counts {
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    /* Master card: the switch that turns a whole feature on or off. */
+    .master-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 20px;
+      background:
+        linear-gradient(120deg, var(--accent-soft) 0%, transparent 60%),
+        var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--accent-soft-2);
+      color: var(--accent-text);
+    }
+
+    .master-card .row-title { font-size: 15px; font-weight: 600; }
+
+    [data-master] {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: opacity 0.2s;
+    }
+
+    [data-master].is-off { opacity: 0.42; }
+    [data-master].is-off * { cursor: not-allowed !important; }
+
+    /* Storage badge */
+    .storage-badge {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--text-3);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .storage-badge svg { color: var(--text-3); }
+    .storage-badge strong { color: var(--text); font-weight: 600; }
+    .storage-badge .quota { color: var(--text-3); }
+
+    /* ── Switch ─────────────────────────────────────────── */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 23px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      cursor: pointer;
+      z-index: 1;
+    }
+
+    .switch .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--track);
+      border-radius: 999px;
+      transition: background 0.18s;
+      pointer-events: none;
+    }
+
+    .switch .slider::before {
+      content: "";
+      position: absolute;
+      width: 17px;
+      height: 17px;
+      left: 3px;
+      top: 3px;
+      background: var(--knob);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: transform 0.18s cubic-bezier(0.3, 0.7, 0.4, 1);
+    }
+
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(17px); background: #fff; }
+    .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .switch input:disabled { cursor: not-allowed; }
+    .switch input:disabled + .slider { opacity: 0.4; }
+
+    .switch.sm { width: 34px; height: 20px; }
+    .switch.sm .slider::before { width: 14px; height: 14px; }
+    .switch.sm input:checked + .slider::before { transform: translateX(14px); }
+
+    /* ── Steppers ───────────────────────────────────────── */
+    .stepper,
+    .num-stepper {
+      display: inline-flex;
+      align-items: center;
+      height: 34px;
+      flex-shrink: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .stepper button,
+    .num-stepper button {
+      width: 34px;
+      height: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .stepper button:hover:not(:disabled),
+    .num-stepper button:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+
+    .stepper button:disabled,
+    .num-stepper button:disabled { opacity: 0.35; cursor: default; }
+
+    .stepper output {
+      min-width: 32px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .num-stepper input[type="number"] {
+      width: 48px;
+      height: 100%;
+      border: 0;
+      border-left: 1px solid var(--border);
+      border-right: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 650;
+      text-align: right;
+      padding: 0 2px 0 0;
+      font-variant-numeric: tabular-nums;
+      -moz-appearance: textfield;
+    }
+
+    .num-stepper input::-webkit-outer-spin-button,
+    .num-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .num-stepper input:focus { outline: none; background: var(--surface-3); }
+
+    .num-stepper .unit {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 0 8px 0 2px;
+      font-size: 12px;
+      color: var(--text-3);
+      border-right: 1px solid var(--border);
+    }
+
+    /* ── Form controls ──────────────────────────────────── */
+    select,
+    input[type="text"] {
+      height: 38px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 0 12px;
+      font-size: 13.5px;
+    }
+
+    select {
+      min-width: 160px;
+      padding-right: 32px;
+      appearance: none;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b8b97' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center,
+        var(--surface-2);
+      cursor: pointer;
+    }
+
+    input[type="text"] { width: 100%; min-width: 0; }
+    input[type="text"]::placeholder { color: var(--text-3); }
+    input[type="text"]:focus,
+    select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    /* ── Buttons ────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 16px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 550;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--surface-3); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn svg { flex-shrink: 0; }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+
+    .btn.primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
+
+    .btn.soft {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-text);
+    }
+
+    .btn.soft:hover:not(:disabled) { background: var(--accent-soft-2); }
+
+    .btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+    .btn.ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+
+    .btn.danger { color: var(--off); }
+    .btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--off) 12%, transparent); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .add-row input[type="text"] { flex: 1; }
+
+    /* Segmented control */
+    .mode-toggle {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      padding: 3px;
+      min-width: 280px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .mode-toggle button {
+      height: 32px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 550;
+      cursor: pointer;
+    }
+
+    .mode-toggle button:hover { color: var(--text); }
+
+    .mode-toggle button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), inset 0 0 0 1px var(--border-strong);
+    }
+
+    /* ── Master / detail (layouts and presets) ──────────── */
+    .split {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    }
+
+    .split.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+    .split-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 18px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .split-detail {
+      padding: 18px 20px 20px;
+      min-width: 0;
+    }
+
+    .memory-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 420px;
+      overflow-y: auto;
+      margin: 0 -6px;
+      padding: 0 6px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--surface-3) transparent;
+    }
+
+    #preset-list { max-height: 460px; }
+
+    .memory-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 8px 8px 8px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+    }
+
+    .memory-item.clickable { cursor: pointer; }
+    .memory-item.clickable:hover { background: var(--surface-2); }
+
+    .memory-item.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .memory-item.selected:hover { background: var(--accent-soft-2); }
+
+    .memory-item-main { flex: 1; min-width: 0; }
+
+    .memory-item-title {
+      font-size: 13.5px;
+      font-weight: 550;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .memory-item-meta {
+      margin-top: 1px;
+      font-size: 12px;
+      color: var(--text-3);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .memory-item .tag {
+      flex-shrink: 0;
+      font-size: 10.5px;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 2px 8px;
+      color: var(--text-3);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .memory-item .tag.saved {
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .memory-item .btn-x {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-3);
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .memory-item .btn-x:hover { background: var(--surface-3); color: var(--off); }
+
+    .memory-empty {
+      padding: 12px;
+      font-size: 13px;
+      color: var(--text-3);
+    }
+
+    .btn.mini {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn.mini.apply {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-text);
+    }
+
+    .btn.mini.apply:hover { background: var(--accent-soft-2); }
+
+    .rename-input {
+      height: 32px !important;
+      font-size: 13px !important;
+      font-weight: 550;
+    }
+
+    .layout-editor {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .editor-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .editor-title::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .field-rows {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .field-rows .row { padding: 12px 16px; min-height: 56px; }
+    .field-rows .row + .row { border-top: 1px solid var(--border); }
+    .field-rows .row-title { font-size: 13.5px; }
+    .field-rows .row-desc { font-size: 12.5px; }
+
+    .empty-state {
+      height: 100%;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      color: var(--text-3);
+      font-size: 13px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .empty-state svg { color: var(--text-3); opacity: 0.8; }
+
+    /* Tab rows (built by options.js: name, order buttons, switch) */
+    .tab-prefs {
+      display: grid;
+      gap: 1px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    /* The whole row is the handle; the grip is what says so (shared/tab-sort.js). */
+    .tab-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      height: 38px;
+      padding: 0 12px 0 6px;
+      background: var(--surface);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .tab-row:hover { background: var(--bg-raised); }
+
+    .tab-grip {
+      width: 20px;
+      height: 28px;
+      margin-right: -4px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-3);
+      opacity: 0.55;
+      cursor: grab;
+      transition: opacity 0.15s, color 0.15s;
+    }
+
+    .tab-row:hover .tab-grip,
+    .tab-grip:focus-visible { opacity: 1; color: var(--text); }
+    .tab-grip:focus-visible { outline-offset: -2px; }
+
+    .sorting .tab-row { cursor: grabbing; }
+    .sorting .tab-row, .sorting .tab-row * { pointer-events: none; }
+    .sorting .tab-row:not(.dragging) { transition: transform 0.16s cubic-bezier(0.2, 0.7, 0.3, 1); }
+    .settling .tab-row.dragging { transition: transform 0.16s cubic-bezier(0.2, 0.7, 0.3, 1); }
+
+    .tab-row.dragging {
+      z-index: 2;
+      background: var(--surface-3);
+      border-radius: 9px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), inset 0 0 0 1px var(--accent-border);
+    }
+
+    .tab-row > * { order: 2; }
+    .tab-row > .tab-grip { order: 0; }
+
+    .tab-row::before {
+      content: attr(data-pos);
+      order: 1;
+      width: 16px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-3);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tab-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 13.5px;
+      color: var(--text);
+      text-transform: capitalize;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tab-row.hidden-tab .tab-name { color: var(--text-3); }
+    .tab-row.hidden-tab::before { opacity: 0.5; }
+
+    .order-btns { display: flex; gap: 2px; }
+
+    .order-btns button {
+      width: 28px;
+      height: 26px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-3);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .order-btns button:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+    .order-btns button:disabled { opacity: 0.25; cursor: default; }
+
+    .tab-row .switch { width: 34px; height: 20px; }
+    .tab-row .switch .slider::before { width: 14px; height: 14px; }
+    .tab-row .switch input:checked + .slider::before { transform: translateX(14px); }
+
+    /* ── Row Fixer ──────────────────────────────────────── */
+    .rows-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .count-table { width: 100%; border-collapse: collapse; }
+
+    .count-table th {
+      padding: 14px 20px 6px;
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      text-align: left;
+    }
+
+    .count-table td {
+      padding: 10px 20px;
+      border-top: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .count-table tr:first-child td { border-top: 0; }
+    .count-table .th-row th { padding-top: 18px; border-top: 1px solid var(--border); }
+    .count-table .th-row + tr td { border-top: 0; }
+    .count-table td:last-child { text-align: right; width: 1%; white-space: nowrap; }
+
+    .count-name { font-size: 14px; font-weight: 550; color: var(--text); }
+    .count-range { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+    .row-preview-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px 18px 18px;
+    }
+
+    .preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+    }
+
+    .preview-head span:last-child {
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 500;
+    }
+
+    .mock {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+    }
+
+    .mock-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-3);
+      margin-bottom: -4px;
+    }
+
+    .mock-grid {
+      display: grid;
+      gap: 7px;
+    }
+
+    .mock-video { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+    .mock-thumb {
+      aspect-ratio: 16 / 9;
+      border-radius: 5px;
+      background: linear-gradient(135deg, var(--border-strong), var(--surface-3));
+    }
+
+    .mock-meta { display: flex; gap: 4px; align-items: flex-start; }
+
+    .mock-avatar {
+      width: 9px;
+      height: 9px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--border-strong);
+    }
+
+    .mock-lines { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .mock-lines i { display: block; height: 4px; border-radius: 2px; background: var(--border-strong); }
+    .mock-lines i:nth-child(2) { width: 70%; }
+    .mock-lines i:nth-child(3) { width: 45%; background: var(--border); }
+
+    .mock-short {
+      aspect-ratio: 9 / 16;
+      border-radius: 5px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, var(--surface-3)), var(--surface-2));
+    }
+
+    .mock-post {
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    /* ── Playlist sample ────────────────────────────────── */
+    .sample {
+      padding: 18px 20px;
+      border-radius: 12px;
+      border: 1px dashed var(--border-strong);
+      background: var(--bg-raised);
+    }
+
+    .sample-head {
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      margin-bottom: 8px;
+    }
+
+    .sample-total {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sample-total span { font-size: 13px; font-weight: 500; color: var(--text-3); letter-spacing: 0; }
+
+    .sample-speeds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+    .sample-speeds span {
+      font-size: 12px;
+      font-weight: 550;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sample-speeds b { color: var(--accent-text); font-weight: 650; }
+
+    .sample-sort { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+    .sample-sort span {
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: var(--surface-3);
+      color: var(--text-2);
+    }
+
+    .sample[data-speeds="off"] .sample-speeds,
+    .sample[data-sort="off"] .sample-sort { display: none; }
+
+    /* ── Tips ───────────────────────────────────────────── */
+    .tips {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    .tips li {
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+    }
+
+    .tips li::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    kbd {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      padding: 0 6px;
+    }
+
+    /* ── Toast ──────────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 50;
+      max-width: min(560px, calc(100vw - 32px));
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 13px;
+      font-weight: 550;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 10px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ── Narrow windows ─────────────────────────────────── */
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 0; }
+      .sidenav {
+        position: sticky;
+        top: var(--topbar-h);
+        z-index: 10;
+        flex-direction: row;
+        gap: 4px;
+        margin: 0 -28px;
+        padding: 10px 28px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--border);
+      }
+      .sidenav::-webkit-scrollbar { display: none; }
+      .nav-label, .nav-sep { display: none; }
+      .sidenav a { flex-shrink: 0; height: 34px; border-radius: 999px; }
+      .sidenav a.active { box-shadow: inset 0 0 0 1px var(--accent-border); background: var(--accent-soft); }
+      html { scroll-padding-top: calc(var(--topbar-h) + 70px); }
+      .rows-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 760px) {
+      .split, .split.even { grid-template-columns: minmax(0, 1fr); }
+      .split-list { border-right: 0; border-bottom: 1px solid var(--border); }
+    }
+
+    @media (max-width: 560px) {
+      .topbar-inner, .shell { padding-left: 16px; padding-right: 16px; }
+      .sidenav { margin: 0 -16px; padding: 10px 16px; }
+      .autosave span:last-child { display: none; }
+      .row { flex-wrap: wrap; gap: 12px; padding: 14px 16px; }
+      .card-body, .card-foot, .card-title { padding-left: 16px; padding-right: 16px; }
+      .section-head { flex-direction: column; align-items: flex-start; }
+      .add-row { flex-wrap: wrap; }
+      .add-row .btn { width: 100%; }
+      .mode-toggle { min-width: 0; width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <img class="logo" src="icons/icon48.png" alt="" width="34" height="34" />
+      <div class="brand">
+        <h1>YouTube Side Panel <span class="version" id="ext-version">v…</span></h1>
+        <div class="subtitle">Settings</div>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="autosave" title="Every change is stored as soon as you make it">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Changes save automatically</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="sidenav" aria-label="Settings sections">
+      <div class="nav-label">Side panel</div>
+      <a href="#side-panel">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="14.5" y1="4" x2="14.5" y2="20"/></svg>
+        General
+      </a>
+      <a href="#channel-layouts">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        Channel layouts
+      </a>
+      <a href="#presets">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        Presets
+      </a>
+      <div class="nav-sep"></div>
+      <div class="nav-label">YouTube pages</div>
+      <a href="#row-fixer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="7.5" height="6.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="6.5" rx="1.6"/></svg>
+        Row Fixer
+      </a>
+      <a href="#playlists">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        Playlists
+      </a>
+      <a href="#playback">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10 8.5 15.5 12 10 15.5 10 8.5"/></svg>
+        Playback
+      </a>
+      <div class="nav-sep"></div>
+      <div class="nav-label">Data</div>
+      <a href="#backup">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+        Backup &amp; storage
+      </a>
+    </nav>
+
+    <main class="content">
+      <!-- ── General ─────────────────────────────────────────── -->
+      <section class="section" id="side-panel" aria-labelledby="h-side-panel">
+        <div class="section-head">
+          <div>
+            <h2 id="h-side-panel">Side panel</h2>
+            <p class="section-desc">The dual-pane watch page: the video on one side, description, comments, chapters and more in tabs on the other.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title">Enabled</div>
+              <div class="row-desc">Turn the dual-pane layout on or off without removing the extension. Also available in the toolbar popup.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="enabled-toggle" checked aria-label="Side panel enabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title">Minimum sidebar width</div>
+              <div class="row-desc">Keeps the panel usable when the player is very wide (200–480px).</div>
+            </div>
+            <div class="num-stepper">
+              <button type="button" data-step="-1" aria-label="Narrower">−</button>
+              <input type="number" id="min-sidebar" min="200" max="480" step="10" value="280" aria-label="Minimum sidebar width in pixels" />
+              <span class="unit">px</span>
+              <button type="button" data-step="1" aria-label="Wider">+</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title">Smooth width animation</div>
+              <div class="row-desc">Animate snap, double-click reset and layout restore (not free drag).</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="smooth-toggle" checked aria-label="Smooth width animation" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title">Reset layout defaults</div>
+              <div class="row-desc">Restores the global default's tab order, all tabs visible, and player width to 75%. Does not touch channel layouts or storage mode.</div>
+            </div>
+            <button type="button" class="btn soft" id="btn-reset">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 8 8 8"/></svg>
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h3>Tips</h3></div>
+          <div class="card-body">
+            <ul class="tips">
+              <li><span>Hold <kbd>Shift</kbd> while dragging the split bar to snap (30%–100%, limited by the minimum sidebar width).</span></li>
+              <li><span>Double-click the split bar to jump back to 75%.</span></li>
+              <li><span>The master switch is also in the toolbar popup, along with the tab list for the channel you're watching.</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Channel layouts ─────────────────────────────────── -->
+      <section class="section" id="channel-layouts" aria-label="Channel layouts">
+        <div class="section-head">
+          <div>
+            <h2>Channel layouts</h2>
+            <p class="section-desc">
+              Every channel without a layout uses the <b>global default</b>. A channel layout overrides the tabs,
+              their order, the player width and the tab that opens — and changing one never edits the global default.
+            </p>
+          </div>
+          <div class="storage-badge" id="layouts-storage" title="Storage used by channel layouts">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/></svg>
+            <strong id="layouts-storage-size">…</strong>
+            <span class="quota" id="layouts-storage-quota"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title">Automatically capture channel layouts</div>
+              <div class="row-desc">
+                <b>Off by default.</b> When on, changing a channel's tabs, order, width or opening tab stores that
+                layout on the channel as you watch. When off, edits apply straight away but are forgotten when the
+                page reloads — press “Save layout for this channel” in the popup (or apply a preset) to keep one.
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="remember-toggle" aria-label="Automatically capture channel layouts" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="split">
+            <div class="split-list">
+              <div class="add-row">
+                <input type="text" id="channel-input" placeholder="Channel URL, UC… id, or @handle" autocomplete="off" aria-label="Channel to add" />
+                <button type="button" class="btn primary" id="btn-add-channel">Add</button>
+              </div>
+              <p class="counts" id="layouts-count">No channel layouts yet</p>
+              <div class="memory-list" id="layout-list"></div>
+            </div>
+
+            <div class="split-detail">
+              <div class="layout-editor">
+                <div class="editor-title" id="layout-editor-title">Editing the global default</div>
+                <div class="tab-prefs" id="tab-prefs"></div>
+                <p class="helper">Drag a tab to reorder it. Toggle to show or hide it on the watch page. While you watch a video, the popup's tab list edits that video's channel.</p>
+                <div class="field-rows">
+                  <div class="row">
+                    <div class="row-text">
+                      <div class="row-title">Player width</div>
+                      <div class="row-desc">Share of the window taken by the video (15–100%).</div>
+                    </div>
+                    <div class="num-stepper">
+                      <button type="button" data-step="-1" aria-label="Narrower player">−</button>
+                      <input type="number" id="player-width" min="15" max="100" step="1" value="75" aria-label="Player width in percent" />
+                      <span class="unit">%</span>
+                      <button type="button" data-step="1" aria-label="Wider player">+</button>
+                    </div>
+                  </div>
+                  <div class="row" id="row-default-tab" style="display: none;">
+                    <div class="row-text">
+                      <div class="row-title">Default tab</div>
+                      <div class="row-desc">Which tab opens when you land on this channel's videos.</div>
+                    </div>
+                    <select id="default-tab" aria-label="Default tab"></select>
+                  </div>
+                </div>
+                <div class="actions">
+                  <button type="button" class="btn" id="btn-set-global" title="Make the tabs, order and width shown here the default for every channel without its own layout">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    Set as global default
+                  </button>
+                  <button type="button" class="btn ghost danger" id="btn-remove-layout" disabled>Remove this channel layout</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-foot">
+            <p class="helper">Removing a layout sends that channel back to the global default.</p>
+            <button type="button" class="btn ghost danger" id="btn-clear-layouts">Clear all channel layouts</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Presets ─────────────────────────────────────────── -->
+      <section class="section" id="presets" aria-label="Layout presets">
+        <div class="section-head">
+          <div>
+            <h2>Layout presets</h2>
+            <p class="section-desc">
+              A preset is a named template — which tabs are shown, their order, the player width and the tab that
+              opens. <b>Apply</b> copies one onto the global default or onto a channel and never changes anything
+              else. Built-in presets work exactly like your own: edit, rename, delete, and restore them any time.
+            </p>
+          </div>
+          <div class="storage-badge" id="presets-storage" title="Storage used by presets">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/></svg>
+            <strong id="presets-storage-size">…</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="split even">
+            <div class="split-list">
+              <p class="counts" id="preset-target"></p>
+              <div class="memory-list" id="preset-list"></div>
+              <div class="add-row">
+                <input type="text" id="preset-name" placeholder="Name for a new preset" autocomplete="off" aria-label="New preset name" />
+                <button type="button" class="btn soft" id="btn-preset-add">Save current</button>
+              </div>
+            </div>
+
+            <div class="split-detail">
+              <div class="empty-state" id="preset-empty">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                Select a preset to see and edit exactly which tabs it turns on.
+              </div>
+              <div class="layout-editor" id="preset-editor" style="display: none;">
+                <div class="editor-title" id="preset-editor-title">Editing preset</div>
+                <div class="tab-prefs" id="preset-tab-prefs"></div>
+                <p class="helper">Drag a tab to reorder it. Toggle to choose the tabs this preset turns on — at least one must stay on.</p>
+                <div class="field-rows">
+                  <div class="row">
+                    <div class="row-text">
+                      <div class="row-title">Player width</div>
+                      <div class="row-desc">Share of the window taken by the video when this preset is applied (15–100%).</div>
+                    </div>
+                    <div class="num-stepper">
+                      <button type="button" data-step="-1" aria-label="Narrower player">−</button>
+                      <input type="number" id="preset-width" min="15" max="100" step="1" value="75" aria-label="Preset player width in percent" />
+                      <span class="unit">%</span>
+                      <button type="button" data-step="1" aria-label="Wider player">+</button>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="row-text">
+                      <div class="row-title">Opens on</div>
+                      <div class="row-desc">The tab this preset selects when it is applied.</div>
+                    </div>
+                    <select id="preset-default-tab" aria-label="Preset opening tab"></select>
+                  </div>
+                </div>
+                <p class="helper" id="preset-editor-note"></p>
+              </div>
+            </div>
+          </div>
+          <div class="card-foot">
+            <p class="helper">Restoring adds back any built-in preset you deleted; it never overwrites your edits.</p>
+            <button type="button" class="btn" id="btn-preset-restore">Restore built-in presets</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Row Fixer ───────────────────────────────────────── -->
+      <section class="section" id="row-fixer" aria-labelledby="h-row-fixer">
+        <div class="section-head">
+          <div>
+            <h2 id="h-row-fixer">Row Fixer</h2>
+            <p class="section-desc">Take control of the video grids on Home, Subscriptions and channel pages — how many items fit on each row, and what each card shows.</p>
+          </div>
+        </div>
+
+        <div class="master-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="7.5" height="6.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="6.5" rx="1.6"/></svg>
+          </div>
+          <div class="row-text">
+            <div class="row-title">Fix grid rows</div>
+            <div class="row-desc">Replace YouTube's automatic grid with the counts below. Turn off to get YouTube's own layout back.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-pref="rowFixer" aria-label="Row Fixer" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div data-master="rowFixer">
+          <div class="rows-grid">
+            <div class="card">
+              <table class="count-table">
+                <thead><tr><th colspan="2">Home &amp; Subscriptions</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><div class="count-name">Videos per row</div><div class="count-range">1–10</div></td>
+                    <td><div class="stepper" data-pref="rowVideosPerRow" data-label="Videos per row"></div></td>
+                  </tr>
+                  <tr>
+                    <td><div class="count-name">Shorts per shelf row</div><div class="count-range">2–20</div></td>
+                    <td><div class="stepper" data-pref="rowShortsPerRow" data-label="Shorts per shelf row"></div></td>
+                  </tr>
+                  <tr>
+                    <td><div class="count-name">Posts per row</div><div class="count-range">1–6</div></td>
+                    <td><div class="stepper" data-pref="rowPostsPerRow" data-label="Posts per row"></div></td>
+                  </tr>
+                  <tr class="th-row"><th colspan="2">Channel pages</th></tr>
+                  <tr>
+                    <td><div class="count-name">Videos per row</div><div class="count-range">1–10</div></td>
+                    <td><div class="stepper" data-pref="rowChannelVideosPerRow" data-label="Channel page: videos per row"></div></td>
+                  </tr>
+                  <tr>
+                    <td><div class="count-name">Shorts per row</div><div class="count-range">2–20</div></td>
+                    <td><div class="stepper" data-pref="rowChannelShortsPerRow" data-label="Channel page: Shorts per row"></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <div class="row-preview-wrap">
+                <div class="preview-head"><span>Preview · Home</span><span id="row-preview-caption"></span></div>
+                <div class="mock" id="row-preview" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card rows">
+            <label class="row">
+              <span class="row-text">
+                <span class="row-title">Wide channel page layout</span>
+                <span class="row-desc">Let channel page grids use the full window width.</span>
+              </span>
+              <span class="switch"><input type="checkbox" data-pref="rowChannelWide" /><span class="slider"></span></span>
+            </label>
+            <label class="row">
+              <span class="row-text">
+                <span class="row-title">Adapt to narrow windows</span>
+                <span class="row-desc">Show fewer items per row when the window is narrower than 1000px.</span>
+              </span>
+              <span class="switch"><input type="checkbox" data-pref="rowDynamic" /><span class="slider"></span></span>
+            </label>
+            <label class="row">
+              <span class="row-text">
+                <span class="row-title">Show full video titles</span>
+                <span class="row-desc">Don't cut titles off after two lines.</span>
+              </span>
+              <span class="switch"><input type="checkbox" data-pref="rowFullTitles" /><span class="slider"></span></span>
+            </label>
+            <label class="row">
+              <span class="row-text">
+                <span class="row-title">Hide channel avatars</span>
+                <span class="row-desc">Drop the round channel picture next to each video.</span>
+              </span>
+              <span class="switch"><input type="checkbox" data-pref="rowHideAvatars" /><span class="slider"></span></span>
+            </label>
+            <label class="row">
+              <span class="row-text">
+                <span class="row-title">Hide Shorts</span>
+                <span class="row-desc">Remove Shorts shelves from the grids.</span>
+              </span>
+              <span class="switch"><input type="checkbox" data-pref="rowHideShorts" /><span class="slider"></span></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Playlists ───────────────────────────────────────── -->
+      <section class="section" id="playlists" aria-labelledby="h-playlists">
+        <div class="section-head">
+          <div>
+            <h2 id="h-playlists">Playlists</h2>
+            <p class="section-desc">Know how long a playlist really is before you start it, and put it in the order you want.</p>
+          </div>
+        </div>
+
+        <div class="master-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+          </div>
+          <div class="row-text">
+            <div class="row-title">Playlist duration</div>
+            <div class="row-desc">Total running time (hh:mm:ss) and how many videos were counted, on playlist pages and in the watch-page playlist panel — with the time remaining.</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" data-pref="playlistDuration" aria-label="Playlist duration" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div data-master="playlistDuration">
+          <div class="rows-grid">
+            <div class="card rows">
+              <label class="row">
+                <span class="row-text">
+                  <span class="row-title">Times at faster speeds</span>
+                  <span class="row-desc">Also show the total at 1.25×, 1.5×, 1.75× and 2×.</span>
+                </span>
+                <span class="switch"><input type="checkbox" data-pref="playlistDurationSpeeds" /><span class="slider"></span></span>
+              </label>
+              <label class="row">
+                <span class="row-text">
+                  <span class="row-title">Sort buttons</span>
+                  <span class="row-desc">Sort playlist pages by duration, views, upload date or channel name.</span>
+                </span>
+                <span class="switch"><input type="checkbox" data-pref="playlistSort" /><span class="slider"></span></span>
+              </label>
+            </div>
+
+            <div class="sample" id="playlist-sample" aria-hidden="true">
+              <div class="sample-head">Preview · Playlist of 48 videos</div>
+              <div class="sample-total">3:42:10 <span>46 counted · 2 unavailable</span></div>
+              <div class="sample-speeds">
+                <span><b>1.25×</b> 2:57:44</span>
+                <span><b>1.5×</b> 2:28:07</span>
+                <span><b>1.75×</b> 2:06:57</span>
+                <span><b>2×</b> 1:51:05</span>
+              </div>
+              <div class="sample-sort">
+                <span>Duration</span><span>Views</span><span>Upload date</span><span>Channel</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Playback ────────────────────────────────────────── -->
+      <section class="section" id="playback" aria-labelledby="h-playback">
+        <div class="section-head">
+          <div>
+            <h2 id="h-playback">Playback</h2>
+            <p class="section-desc">Small fixes for videos that play, or get covered up, when you didn't ask.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title">Stop channel trailer autoplay</div>
+              <div class="row-desc">Pauses the featured video at the top of a channel page instead of letting it play on its own. Click play to watch it.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="kill-channel-autoplay-toggle" checked aria-label="Stop channel trailer autoplay" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title">Hide embed pause overlay</div>
+              <div class="row-desc">Removes the “More videos” strip that covers a paused embedded YouTube player, on YouTube and on other sites.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="hide-embed-pause-toggle" checked aria-label="Hide embed pause overlay" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Backup & storage ────────────────────────────────── -->
+      <section class="section" id="backup" aria-labelledby="h-backup">
+        <div class="section-head">
+          <div>
+            <h2 id="h-backup">Backup &amp; storage</h2>
+            <p class="section-desc">Where your settings live, how long they last, and how to take them with you.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <h3>Remember preferences</h3>
+            <div class="storage-badge" id="prefs-storage" title="Storage used by preferences">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/></svg>
+              <strong id="prefs-storage-size">…</strong>
+              <span class="quota" id="prefs-storage-quota"></span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="mode-toggle" id="mode-toggle">
+              <button type="button" data-mode="session" id="mode-session">This session</button>
+              <button type="button" data-mode="permanent" id="mode-permanent">Permanently</button>
+            </div>
+            <p class="helper" id="mode-helper" style="margin-top: 10px;">Session prefs reset when the browser starts. Permanent prefs survive restarts.</p>
+          </div>
+          <div class="card-foot">
+            <p class="helper">Wipes saved preferences (tabs, width, page features) back to their defaults.</p>
+            <button type="button" class="btn ghost danger" id="btn-clear-prefs" title="Remove saved preferences (tabs, width, etc.) and restore defaults">
+              Clear preferences data
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h3>Backup &amp; restore</h3></div>
+          <div class="card-body">
+            <p class="helper">
+              One JSON file holding everything the extension knows: the global default, every channel layout,
+              every preset and the storage mode. Export it before reinstalling, or to move your setup to another machine.
+            </p>
+            <p class="helper">
+              <b>Replace</b> makes the file the truth — your current global default, channel layouts and presets
+              are overwritten. <b>Merge</b> keeps this browser's global default and adds the file's channel layouts
+              and presets to it, the newest layout winning for any channel you have on both sides.
+            </p>
+          </div>
+          <div class="card-foot">
+            <div class="actions">
+              <button type="button" class="btn primary" id="btn-backup-export">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export everything
+              </button>
+              <button type="button" class="btn" id="btn-backup-replace">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Import — replace
+              </button>
+              <button type="button" class="btn" id="btn-backup-merge">Import — merge</button>
+              <input type="file" id="backup-file" accept="application/json,.json" hidden />
+            </div>
+            <p class="helper" id="backup-note"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+  <script src="shared/feature-prefs.js"></script>
+  <script src="shared/prefs-lib.js"></script>
+  <script src="shared/tab-sort.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

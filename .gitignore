@@ -1,0 +1,8 @@
+# Local-only files
+/.rodney
+/.impeccable/
+/.tmp-*
+/*-preview.html
+/screenshots/
+/showcase/
+*.zip
