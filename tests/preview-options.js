@@ -130,6 +130,9 @@ out = swap(out, "</head>", inline(THEME) + "\n</head>");
 out = swap(out, tag("shared/feature-prefs.js"), inline(STUB) + "\n  " + inline(features));
 out = swap(out, tag("shared/prefs-lib.js"), inline(lib));
 out = swap(out, tag("shared/tab-sort.js"), inline(fs.readFileSync(path.join(ROOT, "shared/tab-sort.js"), "utf8")));
+out = swap(out, '<link rel="stylesheet" href="shared/kofi.css" />',
+  "<style>" + fs.readFileSync(path.join(ROOT, "shared/kofi.css"), "utf8") + "</style>");
+out = swap(out, tag("shared/kofi.js"), inline(fs.readFileSync(path.join(ROOT, "shared/kofi.js"), "utf8")));
 out = swap(out, tag("options.js"), inline(page));
 
 if (out.indexOf("data:image/png") === -1 || out.indexOf("YTSPPrefs") === -1 ||
