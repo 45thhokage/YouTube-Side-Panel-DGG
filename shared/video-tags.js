@@ -2,6 +2,16 @@
 (function (global) {
   "use strict";
 
+  /**
+   * YouTube writes this object as JSON, or (seen in Firefox) as a JavaScript
+   * literal with bare keys.  Strings are matched first so their text is left alone.
+   */
+  function parseObject(text) {
+    try { return JSON.parse(text); } catch (_) {}
+    return JSON.parse(text.replace(/"(?:[^"\\]|\\.)*"|([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g,
+      function (all, before, key) { return key ? before + '"' + key + '":' : all; }));
+  }
+
   function parseWatchPage(html, videoId) {
     var assignments = /\bytInitialPlayerResponse\s*=\s*/g;
     var match;
@@ -21,7 +31,7 @@
         else if (ch === "{") depth++;
         else if (ch === "}" && --depth === 0) {
           try {
-            var response = JSON.parse(html.slice(start, i + 1));
+            var response = parseObject(html.slice(start, i + 1));
             var details = response.videoDetails;
             if (!details || details.videoId !== videoId) break;
             if (details.keywords !== undefined && !Array.isArray(details.keywords)) break;

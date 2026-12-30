@@ -753,6 +753,8 @@
   // ── Engine comms ───────────────────────────────────────────────
   function send(d) {
     try {
+      // Firefox hides extension objects from the page unless they are cloned in.
+      if (typeof cloneInto === "function") d = cloneInto(d, window);
       window.dispatchEvent(new CustomEvent(CMD, { detail: d }));
     } catch (_) {}
   }

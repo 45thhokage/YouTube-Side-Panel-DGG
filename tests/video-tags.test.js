@@ -15,6 +15,9 @@ const read = (html) => JSON.parse(JSON.stringify(api.parseWatchPage(html, id)));
 async function main() {
   const special = ['a "quote"', "braces { } and ] brackets", "back\\slash", "日本語", "a,b", "<img src=x onerror=alert(1)>"];
   assert.deepEqual(read(page(id, special)), special);
+  // YouTube also serves the object with unquoted keys; text inside strings must survive.
+  assert.deepEqual(read('<script>var ytInitialPlayerResponse = {a: {b: true}, videoDetails: {videoId: "' + id +
+    '", keywords: ["one", "x, y: z", "{k: 1}"]}};</script>'), ["one", "x, y: z", "{k: 1}"]);
   assert.deepEqual(read(page(id, ["one", "one", "", "  ", null, 42, "two"])), ["one", "two"]);
   assert.deepEqual(read(page(id, [])), []);
   assert.deepEqual(read(page(id, undefined)), []);

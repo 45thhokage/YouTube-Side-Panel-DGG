@@ -5,6 +5,7 @@
 **A SPA-aware dual-pane sidebar for YouTube · watch and read at the same time, with destiny.gg chat built in**
 
 [![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/)
+[![Firefox 128+](https://img.shields.io/badge/Firefox-128%2B-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](#firefox)
 [![YouTube](https://img.shields.io/badge/YouTube-watch%20pages-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/)
 [![Version](https://img.shields.io/badge/version-1.12.1-ff2d7a?style=for-the-badge)](manifest.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
@@ -154,7 +155,7 @@ Drag to reorder and toggle to show or hide any tab, from the **popup** or the **
 |---|---|
 | **Upstream inspiration** | [tberghuis/watch-and-read-comments-for-youtube](https://github.com/tberghuis/watch-and-read-comments-for-youtube) |
 | **Optional companion** | [YouTube Comment Kit](https://chromewebstore.google.com/detail/youtube-comment-kit-%E2%80%94-com/pfgcilgpjedghceoheogpibogofhlbke) — enables the **YCS** tab |
-| **Browser** | Chromium-based browsers with **Manifest V3** support |
+| **Browser** | Chromium-based browsers with **Manifest V3** support, and **Firefox 128+** |
 | **Site** | `https://www.youtube.com/*` (watch-focused layout), plus `destiny.gg` for its chat |
 
 ---
@@ -173,6 +174,22 @@ No Git, no build step, no terminal required.
 
 > [!TIP]
 > **Load unpacked** is the better choice if you plan to update: replace the files in the same folder, press reload, and your settings stay. Dropping a new zip installs a separate copy with fresh settings — export a backup first.
+
+### Firefox
+
+Needs Firefox **128** or newer. Download `YouTube-Side-Panel-DGG-v1.12.1-firefox.zip` from [Releases](../../releases). The build is not signed by Mozilla yet, so how you install it depends on your Firefox:
+
+**Regular Firefox** — works until you close the browser, then has to be loaded again (settings are reset too, so export a backup first):
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…** and pick the zip.
+
+**Firefox Developer Edition, Nightly or ESR** — stays installed:
+
+1. In `about:config`, set `xpinstall.signatures.required` to `false`.
+2. Open `about:addons`, click the gear, choose **Install Add-on From File…** and pick the zip.
+
+To build it yourself: `node scripts/build-firefox.js`, then load `dist/firefox/manifest.json` as a temporary add-on.
 
 ### From source (development)
 
@@ -235,7 +252,7 @@ No tabs access, no history, no downloads, no other sites. No account, no remote 
 
 | | |
 |---|---|
-| **Type** | Chrome / Chromium **MV3** extension |
+| **Type** | **MV3** extension for Chrome / Chromium and Firefox |
 | **UI** | Popup + options page (dark YouTube-adjacent chrome) |
 | **Content** | Modular scripts under `content/` + `content.css` |
 | **MAIN world** | `inject.js` — layout method patches for `ytd-watch-flexy` |

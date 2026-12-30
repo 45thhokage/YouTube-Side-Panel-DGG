@@ -1,4 +1,6 @@
-/* Background service worker — Manifest V3 */
+/* Background service worker — Manifest V3.
+ * Firefox runs this as an event page instead: importScripts does not exist
+ * there, and its manifest (scripts/build-firefox.js) lists the same files. */
 
 // Classic MV3 worker: load the shared cookie logic before anything else.
 // Guarded so a missing module degrades to "no session bridge" instead of
@@ -8,7 +10,7 @@ try { importScripts("shared/dgg-session.js"); } catch (_) {}
 // the pages that read the same keys.  Guarded for the same reason.
 try { importScripts("shared/feature-prefs.js"); } catch (_) {}
 try { importScripts("shared/prefs-lib.js"); } catch (_) {}
-importScripts("shared/video-tags.js");
+if (typeof importScripts === "function") importScripts("shared/video-tags.js");
 
 var DggSession = self.YTSPDggSession || null;
 

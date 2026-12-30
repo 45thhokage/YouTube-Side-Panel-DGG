@@ -353,6 +353,18 @@ body[ytsp-active] #panels::-webkit-scrollbar-track {
   background: transparent;
 }
 
+/* Firefox has no ::-webkit-scrollbar.  Guarded, because in Chromium the
+   standard properties would switch the rules above off. */
+@supports not selector(::-webkit-scrollbar) {
+  body[ytsp-active] #below,
+  body[ytsp-active] #secondary-inner,
+  body[ytsp-active] #secondary-inner > [id^="plasmo-yck-root-"],
+  body[ytsp-active] #panels {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ytsp-thumb) transparent;
+  }
+}
+
 /* ── YCS tab button highlight ───────────────────────────────── */
 #ytsp-tab-scroll button[data-tab="ycs"].active {
   background: #3ea6ff;
