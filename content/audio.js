@@ -284,6 +284,12 @@
     return isFinite(n) ? clamp(n, lo, hi) : dflt;
   }
 
+  /** Puts one of our own icon strings into a node, without innerHTML. */
+  function setSvg(node, markup) {
+    var doc = new DOMParser().parseFromString(markup, "text/html");
+    node.replaceChildren(doc.body.firstChild);
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -1085,7 +1091,7 @@
     if (!btn) return;
     var on = I().on;
     btn.classList.toggle("on", on);
-    btn.innerHTML = shieldSvg(on, 24);
+    setSvg(btn, shieldSvg(on, 24));
     var label = on ? t("disable") : t("enable");
     var done = false;
     try {
@@ -1167,7 +1173,7 @@
     if (tipKey) lab.setAttribute("data-au-tip", tipKey);
     if (glyph) {
       var ic = el("span", "tp_audio_rowicon");
-      ic.innerHTML = glyph;
+      setSvg(ic, glyph);
       lab.appendChild(ic);
     }
     lab.appendChild(document.createTextNode(text));
@@ -1227,7 +1233,7 @@
     if (tipKey) trigger.setAttribute("data-au-tip", tipKey);
     if (glyph) {
       var ic = el("span", "tp_audio_expicon");
-      ic.innerHTML = glyph;
+      setSvg(ic, glyph);
       trigger.appendChild(ic);
     }
     trigger.appendChild(el("span", null, labelText));
@@ -1287,7 +1293,7 @@
     // 1. Title: our shield + name + the master switch
     var titleRow = el("div", "tp_audio_titlerow");
     var tshield = el("span", "tp_audio_tshield");
-    tshield.innerHTML = shieldSvg(true, 22);
+    setSvg(tshield, shieldSvg(true, 22));
     var ttext = el("span", "tp_audio_title", t("title"));
     var master = switchEl("tipMaster");
     refs.master = master.input;

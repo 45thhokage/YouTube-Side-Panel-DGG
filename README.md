@@ -5,7 +5,7 @@
 **A SPA-aware dual-pane sidebar for YouTube · watch and read at the same time, with destiny.gg chat built in**
 
 [![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/)
-[![Firefox 128+](https://img.shields.io/badge/Firefox-128%2B-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](#firefox)
+[![Firefox 142+](https://img.shields.io/badge/Firefox-142%2B-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](#firefox)
 [![YouTube](https://img.shields.io/badge/YouTube-watch%20pages-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/)
 [![Version](https://img.shields.io/badge/version-1.12.1-ff2d7a?style=for-the-badge)](manifest.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
@@ -155,7 +155,7 @@ Drag to reorder and toggle to show or hide any tab, from the **popup** or the **
 |---|---|
 | **Upstream inspiration** | [tberghuis/watch-and-read-comments-for-youtube](https://github.com/tberghuis/watch-and-read-comments-for-youtube) |
 | **Optional companion** | [YouTube Comment Kit](https://chromewebstore.google.com/detail/youtube-comment-kit-%E2%80%94-com/pfgcilgpjedghceoheogpibogofhlbke) — enables the **YCS** tab |
-| **Browser** | Chromium-based browsers with **Manifest V3** support, and **Firefox 128+** |
+| **Browser** | Chromium-based browsers with **Manifest V3** support, and **Firefox 142+** |
 | **Site** | `https://www.youtube.com/*` (watch-focused layout), plus `destiny.gg` for its chat |
 
 ---
@@ -177,7 +177,7 @@ No Git, no build step, no terminal required.
 
 ### Firefox
 
-Needs Firefox **128** or newer. Download `YouTube-Side-Panel-DGG-v1.12.1-firefox.zip` from [Releases](../../releases). The build is not signed by Mozilla yet, so how you install it depends on your Firefox:
+Needs Firefox **142** or newer. Download `YouTube-Side-Panel-DGG-v1.12.1-firefox.zip` from [Releases](../../releases). The build is not signed by Mozilla yet, so how you install it depends on your Firefox:
 
 **Regular Firefox** — works until you close the browser, then has to be loaded again (settings are reset too, so export a backup first):
 

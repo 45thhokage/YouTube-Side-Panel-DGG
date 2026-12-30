@@ -26,7 +26,8 @@
   const SHAKE_MS = 1400;
 
   document.querySelectorAll("[data-kofi]").forEach((link) => {
-    link.querySelector(".kofi-cup").innerHTML = CUP;
+    const cup = new DOMParser().parseFromString(CUP, "text/html").body.firstChild;
+    link.querySelector(".kofi-cup").replaceChildren(cup);
 
     let delay = 0;
     const shake = () => {

@@ -29,8 +29,9 @@ manifest.background = { scripts: imports.concat(manifest.background.service_work
 manifest.browser_specific_settings = {
   gecko: {
     id: "youtube-side-panel-dgg@45thhokage",
-    // 128 is the first version with MAIN-world content scripts.
-    strict_min_version: "128.0",
+    // The code needs 128 (MAIN-world content scripts); the data declaration
+    // below needs 140 on desktop and 142 on Android, or the store warns.
+    strict_min_version: "142.0",
     data_collection_permissions: { required: ["none"] },
   },
 };
